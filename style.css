@@ -1,0 +1,37 @@
+:root { --green:#0b6b4f; --ink:#14231d; --bg:#f3f6f4; --card:#fff; --line:#d5dfda; --warn:#9b2c1d; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body.viewing { height: 100vh; height: 100dvh; overflow: hidden; }
+
+#bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--green); color: #fff; border-bottom: 3px solid #f2b705; }
+.brand { color: #fff; font-weight: 700; letter-spacing: .04em; text-decoration: none; }
+#appName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; opacity: .95; }
+
+main, .panel { width: min(560px, 100% - 32px); margin: 24px auto; }
+section, .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+main section { margin-bottom: 16px; }
+h1 { font-size: 1.2rem; margin: 0 0 12px; }
+h2 { font-size: 1.05rem; margin: 0 0 12px; }
+label { display: block; font-size: .9rem; margin-bottom: 6px; }
+input { width: 100%; padding: 11px 12px; font: inherit; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; }
+
+.btn { display: inline-block; border: 0; border-radius: 8px; padding: 11px 18px; background: var(--green); color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+.btn.small { padding: 6px 12px; font-size: .85rem; }
+#bar .btn { background: #fff; color: var(--green); }
+.link { margin-left: 14px; color: var(--green); }
+:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+
+#apps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#apps a { display: block; padding: 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; }
+#apps a:hover { border-color: var(--green); }
+
+.message, .error { color: var(--warn); }
+.message { background: #fdecea; border-radius: 8px; padding: 12px; }
+.mono { font-family: ui-monospace, monospace; font-size: .8rem; overflow-wrap: anywhere; }
+
+#viewer { flex: 1; position: relative; min-height: 0; background: #fff; }
+#viewer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#loading { position: absolute; inset: 40% 16px auto; text-align: center; }
+#result { margin-top: 14px; }

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src https://script.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta property="og:title" content="HSE.HYI">
+  <meta property="og:description" content="ตัวเปิดแอป HSE.HYI">
+  <title>HSE.HYI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="bar">
+    <a class="brand" href="./">HSE.HYI</a>
+    <span id="appName"></span>
+    <a id="openTab" class="btn small" target="_blank" rel="noopener noreferrer" hidden>เปิดในแท็บใหม่</a>
+  </header>
+
+  <main id="home" hidden>
+    <p id="message" class="message" role="alert" hidden></p>
+
+    <section id="appsSection" hidden>
+      <h1>แอปของเรา</h1>
+      <ul id="apps"></ul>
+    </section>
+
+    <section id="maker">
+      <h2>สร้างลิงก์เปิดแอป</h2>
+      <label for="gasUrl">วางลิงก์ Web App ที่ลงท้ายด้วย /exec</label>
+      <input id="gasUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+      <button id="make" class="btn" type="button">สร้างลิงก์</button>
+      <div id="result" hidden>
+        <input id="shareUrl" type="text" readonly aria-label="ลิงก์สำหรับแชร์">
+        <button id="copy" class="btn small" type="button">คัดลอก</button>
+        <a id="try" class="btn small">ทดลองเปิด</a>
+      </div>
+      <p id="makeError" class="error" role="alert" hidden></p>
+    </section>
+  </main>
+
+  <section id="confirm" class="panel" hidden>
+    <h1>แอปนี้ยังไม่อยู่ในรายการของ HSE.HYI</h1>
+    <p>เปิดต่อเมื่อคุณรู้จักผู้ส่งลิงก์ และอย่ากรอกรหัสผ่านในหน้านี้</p>
+    <p class="mono" id="confirmId"></p>
+    <button id="proceed" class="btn" type="button">เข้าใจแล้ว เปิดแอป</button>
+    <a class="link" href="./">กลับหน้าแรก</a>
+  </section>
+
+  <div id="viewer" hidden>
+    <div id="loading">กำลังเปิดแอป…</div>
+  </div>
+
+  <noscript>กรุณาเปิดใช้ JavaScript</noscript>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
