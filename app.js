@@ -3,7 +3,7 @@
 
   var PATH = /^\/(?:macros|a\/macros\/[A-Za-z0-9.-]+|a\/[A-Za-z0-9.-]+\/macros)\/s\/([A-Za-z0-9_-]{20,})\/exec$/;
   var TRACKING = /^(app|fbclid|gclid|igshid|mc_cid|mc_eid|utm_.*)$/i;
-  var PERMISSIONS = ["camera", "microphone", "geolocation", "clipboard-write"];
+  var ALLOW = "camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen";
 
   // คืน { url, id } เมื่อเป็นลิงก์ Apps Script ที่ถูกต้อง ไม่เช่นนั้นคืน null
   function parseGasUrl(text) {
@@ -26,7 +26,7 @@
     var apps = config.apps || {};
     var has = Object.prototype.hasOwnProperty.call(apps, value);
     var target = parseGasUrl(has ? apps[value].url : value);
-    if (!target) return { type: "error", message: "ลิงก์ไม่ถูกต้อง รับเฉพาะ https://script.google.com/macros/s/…/exec หรือชื่อย่อในรายการ" };
+    if (!target) return { type: "error", message: "Only published https://script.google.com/macros/s/.../exec URLs are allowed" };
 
     var entry = null;
     Object.keys(apps).some(function (key) {
@@ -45,9 +45,8 @@
     return {
       type: "app",
       listed: !!entry,
-      id: target.id,
-      title: entry ? entry.title : "แอปภายนอก (ยังไม่ได้ตรวจสอบ)",
-      permissions: entry ? (entry.permissions || []).filter(function (p) { return PERMISSIONS.indexOf(p) >= 0; }) : [],
+      title: entry && entry.title ? entry.title : "HSE.HYI",
+      credentialless: entry && typeof entry.credentialless === "boolean" ? entry.credentialless : config.credentialless === true,
       url: target.url.href
     };
   }
@@ -57,90 +56,27 @@
     return;
   }
 
-  function $(id) { return document.getElementById(id); }
+  function showMessage(text) {
+    var p = document.getElementById("message");
+    p.textContent = text;
+    p.hidden = false;
+  }
 
   // กันเว็บอื่นนำตัวเปิดแอปไปซ้อนใน iframe (GitHub Pages ตั้ง HTTP header เองไม่ได้)
-  if (window.top !== window.self) {
-    document.body.textContent = "ไม่อนุญาตให้ฝังหน้านี้ในเว็บไซต์อื่น";
-    return;
-  }
+  if (window.top !== window.self) return showMessage("ไม่อนุญาตให้ฝังหน้านี้ในเว็บไซต์อื่น");
 
-  var config = window.HSE_CONFIG || { apps: {}, allowUnlisted: false };
+  var app = resolve(window.location.search, window.HSE_CONFIG || { apps: {}, allowUnlisted: false });
+  if (app.type === "home") return showMessage("Missing app parameter: use /?app=ENCODED_APPS_SCRIPT_URL");
+  if (app.type === "error") return showMessage(app.message);
 
-  function showHome(message) {
-    $("home").hidden = false;
-    if (message) { $("message").textContent = message; $("message").hidden = false; }
-    var keys = Object.keys(config.apps || {});
-    keys.forEach(function (key) {
-      var li = document.createElement("li");
-      var a = document.createElement("a");
-      a.href = "?app=" + encodeURIComponent(key);
-      a.textContent = config.apps[key].title || key;
-      li.appendChild(a);
-      $("apps").appendChild(li);
-    });
-    $("appsSection").hidden = keys.length === 0;
-    $("maker").hidden = config.allowUnlisted !== true;
-  }
-
-  function openApp(app) {
-    var frame = document.createElement("iframe");
-    var sandbox = "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
-    if (app.listed) sandbox += " allow-top-navigation-by-user-activation";
-    frame.setAttribute("sandbox", sandbox);
-    frame.setAttribute("allow", app.permissions.join("; "));
-    frame.setAttribute("allowfullscreen", "");
-    frame.title = app.title;
-
-    var slow = setTimeout(function () {
-      $("loading").textContent = "ใช้เวลานานกว่าปกติ ลองกด “เปิดในแท็บใหม่” ด้านบน";
-    }, 12000);
-    frame.addEventListener("load", function () {
-      clearTimeout(slow);
-      $("loading").hidden = true;
-    });
-
-    frame.src = app.url;
-    $("viewer").hidden = false;
-    $("viewer").appendChild(frame);
-    document.body.classList.add("viewing");
-  }
-
-  function start() {
-    var app = resolve(window.location.search, config);
-    if (app.type === "home") return showHome();
-    if (app.type === "error") return showHome(app.message);
-
-    $("appName").textContent = app.title;
-    document.title = app.title + " · HSE.HYI";
-    $("openTab").href = app.url;
-    $("openTab").hidden = false;
-
-    if (app.listed) return openApp(app);
-    $("confirmId").textContent = "Deployment ID: " + app.id;
-    $("confirm").hidden = false;
-    $("proceed").addEventListener("click", function () {
-      $("confirm").hidden = true;
-      openApp(app);
-    });
-  }
-
-  $("make").addEventListener("click", function () {
-    var target = parseGasUrl($("gasUrl").value);
-    $("makeError").hidden = !!target;
-    $("result").hidden = !target;
-    if (!target) { $("makeError").textContent = "ต้องเป็นลิงก์ script.google.com ที่ลงท้ายด้วย /exec"; return; }
-    var share = window.location.origin + window.location.pathname + "?app=" + encodeURIComponent(target.url.href);
-    $("shareUrl").value = share;
-    $("try").href = share;
-    $("copy").textContent = "คัดลอก";
-  });
-
-  $("copy").addEventListener("click", function () {
-    $("shareUrl").select();
-    if (!navigator.clipboard) return;
-    navigator.clipboard.writeText($("shareUrl").value).then(function () { $("copy").textContent = "คัดลอกแล้ว"; });
-  });
-
-  start();
+  var frame = document.createElement("iframe");
+  frame.title = app.title;
+  frame.setAttribute("allow", ALLOW);
+  frame.setAttribute("allowfullscreen", "");
+  frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+  // โหลดโดยไม่ส่งคุกกี้บัญชี Google (เลี่ยงปัญหาล็อกอินหลายบัญชี) เบราว์เซอร์ที่ไม่รองรับจะข้ามค่านี้
+  if (app.credentialless) frame.setAttribute("credentialless", "");
+  frame.src = app.url;
+  document.title = app.title;
+  document.body.appendChild(frame);
 })();
