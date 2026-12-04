@@ -6,6 +6,9 @@ window.HSE_CONFIG = {
   // เปลี่ยนเป็น false ถ้าแอปของคุณต้องใช้บัญชี Google ของผู้เปิด
   credentialless: true,
 
+  // ลิงก์ /exec ของ title-service.gs เพื่อดึงชื่อแอปอัตโนมัติ (เว้นว่าง = ปิด)
+  titleService: "",
+
   // ไม่บังคับ: ตั้งชื่อย่อให้บางแอป
   apps: {}
 };

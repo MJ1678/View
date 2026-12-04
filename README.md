@@ -1,31 +1,19 @@
-# HSE.HYI — ตัวเปิดแอป Google Apps Script
+# ตัวเปิดแอป Google Apps Script
 
-เว็บ static สำหรับ GitHub Pages รับลิงก์ผ่าน `?app=` แล้วแสดง Web App ในหน้าของ HSE.HYI
+เว็บ static สำหรับ GitHub Pages รับลิงก์ผ่าน `?app=` แล้วแสดง Web App เต็มจอ
 
 ที่อยู่เว็บของ repo นี้ (หลังเปิด GitHub Pages): https://mj1678.github.io/View/
 
-## 1. เลือกรูปแบบโดเมน
+## 1-2. การเผยแพร่
 
-ชื่อผู้ใช้/องค์กรของ GitHub ใช้จุดไม่ได้ จึงเลือกได้ 2 แบบ
-
-| แบบ | สิ่งที่ต้องสร้าง | ที่อยู่เว็บ |
-|---|---|---|
-| A (สั้น) | Organization ชื่อ `hse-hyi` (ถ้ายังว่าง) และ repo `hse-hyi.github.io` | `https://hse-hyi.github.io/` |
-| B (มีจุด) | repo ชื่อ `HSE.HYI` ในบัญชีของคุณ | `https://<ชื่อผู้ใช้>.github.io/HSE.HYI/` |
-
-## 2. อัปโหลดและเปิด Pages
-
-1. สร้าง repository แบบ Public ตามตารางด้านบน
-2. อัปโหลด `index.html`, `app.js`, `config.js`, `style.css` ไว้ชั้นบนสุด
-3. ไปที่ Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)`
-4. รอสักครู่แล้วเปิดที่อยู่เว็บ
+Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)`
 
 ## 3. ตั้งค่าฝั่ง Apps Script
 
 ```javascript
 function doGet(e) {
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('HSE.HYI')
+    .setTitle('ชื่อแอป')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
@@ -45,6 +33,29 @@ function doGet(e) {
 - `credentialless: true` ใน `config.js` โหลดแอปโดยไม่ส่งคุกกี้ Google เหมาะกับแอปแบบ Anyone การจดจำค่าในเครื่องอาจไม่คงอยู่
 
 ค่า `allowUnlisted: true` ทำให้ใครก็ใช้โดเมนนี้เปิดสคริปต์ของตัวเองได้ ตั้งเป็น `false` เพื่อจำกัดเฉพาะแอปในรายการ
+
+## ชื่อบนแท็บเบราว์เซอร์
+
+เบราว์เซอร์ไม่ให้ตัวเปิดแอปอ่านชื่อจาก Apps Script เอง เลือกได้ 2 วิธี
+
+1. ให้แอปส่งชื่อมา: เพิ่มใน `Index.html` ของแอป แล้ว deploy เวอร์ชันใหม่
+
+```html
+<script>
+  window.top.postMessage({ webAppTitle: 'ชื่อแอป' }, 'https://mj1678.github.io');
+</script>
+```
+
+2. ใส่ชื่อในลิงก์: เติม `&title=ชื่อที่ encode แล้ว`
+   ใน Google Sheets: `="https://mj1678.github.io/View/?app="&ENCODEURL(A2)&"&title="&ENCODEURL(B2)`
+
+## ดึงชื่อแอปอัตโนมัติ (แนะนำ)
+
+1. สร้างโปรเจกต์ Apps Script ใหม่ วางโค้ดจาก `title-service.gs`
+2. Deploy → Web app → Execute as: **Me**, Who has access: **Anyone**
+3. ใส่ลิงก์ `/exec` ที่ได้ใน `titleService` ของ `config.js`
+
+ใช้ได้กับแอปที่เปิดแบบ Anyone และตั้งชื่อด้วย `.setTitle()`
 
 ## ข้อจำกัด
 

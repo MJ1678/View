@@ -2,7 +2,7 @@
   "use strict";
 
   var PATH = /^\/(?:macros|a\/macros\/[A-Za-z0-9.-]+|a\/[A-Za-z0-9.-]+\/macros)\/s\/([A-Za-z0-9_-]{20,})\/exec$/;
-  var TRACKING = /^(app|fbclid|gclid|igshid|mc_cid|mc_eid|utm_.*)$/i;
+  var TRACKING = /^(app|title|fbclid|gclid|igshid|mc_cid|mc_eid|utm_.*)$/i;
   var ALLOW = "camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen";
 
   // คืน { url, id } เมื่อเป็นลิงก์ Apps Script ที่ถูกต้อง ไม่เช่นนั้นคืน null
@@ -15,6 +15,23 @@
     if (!m) return null;
     u.hash = "";
     return { url: u, id: m[1] };
+  }
+
+  function cleanTitle(text) {
+    return typeof text === "string" ? text.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  }
+
+  function lookupUrl(service, appUrl) {
+    var s = service ? parseGasUrl(service) : null;
+    if (!s) return "";
+    s.url.searchParams.set("url", appUrl);
+    return s.url.href;
+  }
+
+  // รับชื่อเฉพาะข้อความจากหน้าแอปของ Apps Script
+  function titleFromMessage(origin, data) {
+    if (!/^https:\/\/([a-z0-9-]+\.)?([a-z0-9-]*script)\.googleusercontent\.com$/.test(origin)) return "";
+    return data ? cleanTitle(data.webAppTitle) : "";
   }
 
   // แปลงค่า ?app= (ชื่อย่อ หรือ ลิงก์เต็ม) และส่งพารามิเตอร์อื่นต่อให้แอป
@@ -35,9 +52,11 @@
       return false;
     });
     if (!entry && config.allowUnlisted !== true) {
-      return { type: "error", message: "แอปนี้ไม่ได้รับอนุญาตให้เปิดผ่าน HSE.HYI" };
+      return { type: "error", message: "แอปนี้ไม่ได้รับอนุญาตให้เปิดผ่านเว็บนี้" };
     }
 
+    var appUrl = target.url.origin + target.url.pathname;
+    var givenTitle = cleanTitle(params.get("title")) || (entry ? cleanTitle(entry.title) : "");
     params.forEach(function (v, k) {
       if (!TRACKING.test(k)) target.url.searchParams.append(k, v);
     });
@@ -45,14 +64,15 @@
     return {
       type: "app",
       listed: !!entry,
-      title: entry && entry.title ? entry.title : "HSE.HYI",
+      title: givenTitle || "Web App",
+      titleLookup: givenTitle ? "" : lookupUrl(config.titleService, appUrl),
       credentialless: entry && typeof entry.credentialless === "boolean" ? entry.credentialless : config.credentialless === true,
       url: target.url.href
     };
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { parseGasUrl: parseGasUrl, resolve: resolve };
+    module.exports = { parseGasUrl: parseGasUrl, resolve: resolve, titleFromMessage: titleFromMessage };
     return;
   }
 
@@ -76,7 +96,22 @@
   frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
   // โหลดโดยไม่ส่งคุกกี้บัญชี Google (เลี่ยงปัญหาล็อกอินหลายบัญชี) เบราว์เซอร์ที่ไม่รองรับจะข้ามค่านี้
   if (app.credentialless) frame.setAttribute("credentialless", "");
-  frame.src = app.url;
   document.title = app.title;
+  var sentByApp = false;
+  function setTitle(title) { document.title = title; frame.title = title; }
+  window.addEventListener("message", function (event) {
+    var title = titleFromMessage(event.origin, event.data);
+    if (title) { sentByApp = true; setTitle(title); }
+  });
+  if (app.titleLookup) {
+    fetch(app.titleLookup, { credentials: "omit" })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        var title = cleanTitle(data && data.title);
+        if (title && !sentByApp) setTitle(title);
+      })
+      .catch(function () { /* ดึงชื่อไม่ได้ ใช้ชื่อเดิม */ });
+  }
+  frame.src = app.url;
   document.body.appendChild(frame);
 })();
